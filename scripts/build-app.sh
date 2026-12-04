@@ -9,8 +9,13 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/dist/Cihaz Kontrol.app"
 cd "$ROOT"
 
-echo "▸ Testler…"
-swift test --quiet
+# XCTest ships only with Xcode; Command Line Tools can build the app but not run the tests.
+if xcrun --find xctest >/dev/null 2>&1; then
+  echo "▸ Testler…"
+  swift test --quiet
+else
+  echo "▸ Testler atlandı (Xcode gerekir)."
+fi
 
 echo "▸ Derleniyor (release)…"
 swift build -c release --quiet

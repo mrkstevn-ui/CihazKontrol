@@ -18,17 +18,27 @@ Rapor panoya metin olarak kopyalanabilir (⇧⌘C) ya da PDF olarak kaydedilebil
 
 ## Gereksinimler
 
-- macOS 14 veya üzeri
-- Swift 5.9 veya üzeri (Xcode ya da Command Line Tools)
-- [libimobiledevice](https://libimobiledevice.org): `brew install libimobiledevice`
+| Gerekli | Neden |
+|---|---|
+| macOS 14 veya üzeri | Arayüz bu sürümle gelen SwiftUI özelliklerini kullanır |
+| Command Line Tools (Swift 5.9+) | Hazır paket olmadığı için uygulama kendi Mac'inde derlenir |
+| [Homebrew](https://brew.sh) | `libimobiledevice` onunla kurulur; uygulama araçları Homebrew klasörlerinde arar |
+| [libimobiledevice](https://libimobiledevice.org) | iPhone'dan kabloyla bilgi okuyan araçlar |
+| iPhone ve veri kablosu | Kontrol edilecek cihaz |
 
-## Çalıştırma
+Xcode yalnızca testleri çalıştırmak için gerekir.
+
+## Kurulum
 
 ```bash
+xcode-select --install          # Command Line Tools (kuruluysa atla)
+brew install libimobiledevice   # önce Homebrew kurulu olmalı: https://brew.sh
+git clone https://github.com/mrkstevn-ui/CihazKontrol.git
+cd CihazKontrol
 scripts/build-app.sh --open
 ```
 
-Betik testleri çalıştırır, `dist/Cihaz Kontrol.app` paketini yerel (ad-hoc) imzayla oluşturur ve açar.
+Betik, Xcode kuruluysa testleri çalıştırır, `dist/Cihaz Kontrol.app` paketini yerel (ad-hoc) imzayla oluşturur ve açar.
 
 iPhone'u kabloyla bağla, kilidini aç ve **Güven**'e dokun.
 
