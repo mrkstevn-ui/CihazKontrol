@@ -19,6 +19,9 @@ struct ContentView: View {
                 Button("Raporu Kopyala", systemImage: "doc.on.doc") { model.copyReport() }
                     .help("Raporu metin olarak panoya kopyala (⇧⌘C)")
                     .disabled(model.device == nil)
+                Button("PDF Kaydet", systemImage: "square.and.arrow.down") { model.savePDF() }
+                    .help("Raporu PDF olarak kaydet (⌘S)")
+                    .disabled(model.device == nil)
             }
         }
         .overlay(alignment: .bottom) {
@@ -114,6 +117,13 @@ private struct ReportView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                if !model.isConnected {
+                    Label("Telefon bağlı değil; son okunan rapor gösteriliyor. Başka bir telefon bağlanınca cevaplar sıfırlanır.",
+                          systemImage: "cable.connector.slash")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 VerdictBanner(verdict: model.verdict)
 
                 ForEach(FindingGroup.allCases, id: \.self) { group in
@@ -290,15 +300,15 @@ private struct BatteryEntryRow: View {
     var body: some View {
         RowLayout(severity: .info) {
             Text("Ayarlar'daki pil bilgilerini gir")
-            DetailText("Ayarlar > Pil > Pil Sağlığı ekranında yazanları gir; kablodan okunanlarla ve cihazın diğer tarihleriyle kendiliğinden karşılaştırılır. Boş bıraktığın alan kontrol edilmez.")
+            DetailText("Ayarlar > Pil > Pil Sağlığı ekranında yazanları gir; kablodan okunanlarla ve cihazın diğer tarihleriyle kendiliğinden karşılaştırılır. Boş bıraktığın alan kontrol edilmez; tarih için ay ve yılı birlikte seç.")
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 8) {
                 GridRow {
                     Text("Üretim tarihi")
-                    MonthYearPicker(label: "Üretim tarihi", value: $entry.manufactured)
+                    MonthYearPicker(label: "Üretim tarihi", value: $entry.manufacturedDraft)
                 }
                 GridRow {
                     Text("İlk kullanım")
-                    MonthYearPicker(label: "İlk kullanım", value: $entry.firstUsed)
+                    MonthYearPicker(label: "İlk kullanım", value: $entry.firstUsedDraft)
                 }
                 GridRow {
                     Text("Maksimum kapasite (%)")
@@ -317,7 +327,7 @@ private struct BatteryEntryRow: View {
 
 private struct MonthYearPicker: View {
     let label: String
-    @Binding var value: BatteryEntry.MonthYear?
+    @Binding var value: BatteryEntry.Draft
 
     private static let months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
                                  "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
@@ -325,22 +335,14 @@ private struct MonthYearPicker: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Picker("\(label), ay", selection: Binding(
-                get: { value?.month ?? 0 },
-                set: { month in
-                    value = month == 0 ? nil : .init(year: value?.year ?? Self.currentYear, month: month)
-                }
-            )) {
-                Text("Girilmedi").tag(0)
-                ForEach(1...12, id: \.self) { Text(Self.months[$0 - 1]).tag($0) }
+            Picker("\(label), ay", selection: $value.month) {
+                Text("Ay").tag(Int?.none)
+                ForEach(1...12, id: \.self) { Text(Self.months[$0 - 1]).tag(Int?.some($0)) }
             }
-            Picker("\(label), yıl", selection: Binding(
-                get: { value?.year ?? Self.currentYear },
-                set: { year in value = .init(year: year, month: value?.month ?? 1) }
-            )) {
-                ForEach((2015...Self.currentYear).reversed(), id: \.self) { Text(String($0)).tag($0) }
+            Picker("\(label), yıl", selection: $value.year) {
+                Text("Yıl").tag(Int?.none)
+                ForEach((2015...Self.currentYear).reversed(), id: \.self) { Text(String($0)).tag(Int?.some($0)) }
             }
-            .disabled(value == nil)
         }
         .labelsHidden()
         .fixedSize()

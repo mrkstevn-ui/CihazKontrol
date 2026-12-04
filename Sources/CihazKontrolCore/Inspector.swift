@@ -80,7 +80,7 @@ public enum Inspector {
         if Catalog.isESIMOnly(productType: device.productType, regionCode: device.regionCode) {
             result.append(Finding(
                 id: "esim", group: .network, title: "SIM yuvası", value: "Yok, yalnızca eSIM",
-                detail: "ABD modeli. Fiziksel SIM takılamaz; operatörünün eSIM verdiğinden emin ol.",
+                detail: "Bu cihaza fiziksel SIM takılamaz; operatörünün eSIM verdiğinden emin ol.",
                 severity: .warning
             ))
         }

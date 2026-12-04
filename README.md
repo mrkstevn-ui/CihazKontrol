@@ -12,6 +12,10 @@
 
 **Senin yaptığın kontroller:** BTK IMEI kaydı, Apple garanti sorgusu, operatör kilidi, kendi SIM'inle arama, Face ID / Touch ID, True Tone, parça ve servis geçmişi. Uygulama ilgili numarayı panoya kopyalayıp resmî sayfayı açar; sonucu sen işaretlersin.
 
+## Rapor
+
+Rapor panoya metin olarak kopyalanabilir (⇧⌘C) ya da PDF olarak kaydedilebilir (⌘S).
+
 ## Gereksinimler
 
 - macOS 14 veya üzeri
@@ -36,13 +40,12 @@ swift test
 
 ## Gizlilik
 
-Uygulama ağ isteği yapmaz; cihazdan okunan bilgiler Mac'inde kalır. BTK ve Apple sayfaları tarayıcında açılır; oraya yapıştırdığın bilgi ilgili siteye gider. Kopyalanan rapor seri numarası ve IMEI içerir, paylaşırken dikkat et.
+Uygulama ağ isteği yapmaz; cihazdan okunan bilgiler Mac'inde kalır. BTK ve Apple sayfaları tarayıcında açılır; oraya yapıştırdığın bilgi ilgili siteye gider. Kopyalanan ya da PDF olarak kaydedilen rapor seri numarası ve IMEI içerir, paylaşırken dikkat et.
 
 ## Bilinen eksikler
 
-- Kablo çıkarıldığında ya da yeniden tarandığında elle girilen cevaplar sıfırlanır.
-- Model tablosu iPhone 16e'ye kadar; daha yeni modellerde ad yerine cihaz kodu görünür ve bazı kontroller çalışmaz.
-- Pil tarihinde yalnızca ay seçildiğinde yıl, içinde bulunulan yıl olarak dolar.
+- "Yalnızca eSIM" uyarısı ABD modelleri ve iPhone Air için çalışır; eSIM'e geçen diğer ülke modelleri henüz işaretlenmiyor.
+- Cevaplar kaydedilmez; uygulama kapanınca silinir.
 - `libimobiledevice` uygulamaya gömülü değil, ayrıca kurulmalı.
 
 ## Lisans

@@ -51,6 +51,15 @@ public enum Catalog {
         "iPhone17,1": Model(name: "iPhone 16 Pro", releaseYear: 2024),
         "iPhone17,2": Model(name: "iPhone 16 Pro Max", releaseYear: 2024),
         "iPhone17,5": Model(name: "iPhone 16e", releaseYear: 2025),
+        "iPhone18,1": Model(name: "iPhone 17 Pro", releaseYear: 2025),
+        "iPhone18,2": Model(name: "iPhone 17 Pro Max", releaseYear: 2025),
+        "iPhone18,3": Model(name: "iPhone 17", releaseYear: 2025),
+        "iPhone18,4": Model(name: "iPhone Air", releaseYear: 2025),
+        "iPhone18,5": Model(name: "iPhone 17e", releaseYear: 2026),
+        "iPhone19,2": Model(name: "iPhone 18 Pro", releaseYear: 2026),
+        "iPhone19,3": Model(name: "iPhone 18 Pro Max", releaseYear: 2026),
+        "iPhone19,7": Model(name: "iPhone 18 Pro Max", releaseYear: 2026),
+        "iPhone19,4": Model(name: "iPhone Duo", releaseYear: 2026),
     ]
 
     public static func model(for productType: String) -> Model? { models[productType] }
@@ -95,8 +104,9 @@ public enum Catalog {
         }
     }
 
-    /// US models from the iPhone 14 onwards ship without a physical SIM tray.
+    /// US models from the iPhone 14 onwards ship without a physical SIM tray; iPhone Air has none anywhere.
     public static func isESIMOnly(productType: String, regionCode: String) -> Bool {
+        if productType == "iPhone18,4" { return true }
         guard regionCode == "LL", let major = majorVersion(of: productType) else { return false }
         if major >= 15 { return true }
         return productType == "iPhone14,7" || productType == "iPhone14,8"

@@ -1,6 +1,7 @@
 import AppKit
 import CihazKontrolCore
 import Observation
+import UniformTypeIdentifiers
 
 @MainActor
 @Observable
@@ -16,17 +17,33 @@ final class InspectionModel {
     }
 
     private(set) var phase: Phase = .waiting
-    private(set) var device: DeviceSnapshot?
+    private(set) var session = InspectionSession()
     private(set) var copiedNotice: String?
 
-    var btkStatus: BTKStatus = .notChecked
-    var btkStatus2: BTKStatus = .notChecked
-    var answers: [String: ManualCheck.Answer] = [:]
-    var batteryEntry = BatteryEntry()
-
     private let reader = DeviceReader()
-    private var currentUDID: String?
     private var pollTask: Task<Void, Never>?
+    private var isPolling = false
+    private var needsReread = false
+
+    var device: DeviceSnapshot? { session.device }
+    var isConnected: Bool { session.isConnected }
+
+    var btkStatus: BTKStatus {
+        get { session.btkStatus }
+        set { session.btkStatus = newValue }
+    }
+    var btkStatus2: BTKStatus {
+        get { session.btkStatus2 }
+        set { session.btkStatus2 = newValue }
+    }
+    var answers: [String: ManualCheck.Answer] {
+        get { session.answers }
+        set { session.answers = newValue }
+    }
+    var batteryEntry: BatteryEntry {
+        get { session.batteryEntry }
+        set { session.batteryEntry = newValue }
+    }
 
     // MARK: Derived
 
@@ -71,31 +88,40 @@ final class InspectionModel {
     }
 
     func rescan() {
-        currentUDID = nil
+        needsReread = true
         Task { await poll() }
     }
 
     private func poll() async {
-        guard let reader else { return }
+        // The timer and ⌘R both land here; one read at a time.
+        guard let reader, !isPolling else { return }
+        isPolling = true
+        defer { isPolling = false }
+
         let udid = await Task.detached { reader.connectedDevice() }.value
 
         guard let udid else {
-            if currentUDID != nil || phase != .waiting { reset() }
+            session.disconnected()
+            needsReread = false
+            phase = session.device == nil ? .waiting : .ready
             return
         }
-        // Keep retrying while the phone still has to be unlocked or trusted.
-        let retry = phase == .needsTrust || phase == .locked
-        guard udid != currentUDID || retry else { return }
+        let isNewPhone = udid != session.udid
+        let wasUnplugged = !session.isConnected
+        let forced = needsReread
+        session.connected(udid)
 
-        if udid != currentUDID { reset() }
-        currentUDID = udid
-        if !retry { phase = .reading }
+        // Keep retrying while the phone still has to be unlocked or trusted.
+        let retry = !isNewPhone && (phase == .needsTrust || phase == .locked)
+        // Replugging reads again, so changes made meanwhile (e.g. Find My turned off) show up.
+        guard isNewPhone || wasUnplugged || forced || retry else { return }
+        needsReread = false
+        if !retry, forced || session.device == nil { phase = .reading }
 
         let result = await Task.detached { Result { try reader.read(udid: udid) } }.value
-        guard currentUDID == udid else { return }
         switch result {
         case .success(let snapshot):
-            device = snapshot
+            session.device = snapshot
             phase = .ready
         case .failure(DeviceReader.ReadError.needsTrust):
             phase = .needsTrust
@@ -106,16 +132,6 @@ final class InspectionModel {
         case .failure:
             phase = .failed("Cihaz okunamadı.")
         }
-    }
-
-    private func reset() {
-        currentUDID = nil
-        device = nil
-        btkStatus = .notChecked
-        btkStatus2 = .notChecked
-        answers = [:]
-        batteryEntry = BatteryEntry()
-        phase = .waiting
     }
 
     // MARK: Actions
@@ -131,9 +147,32 @@ final class InspectionModel {
         copy(Inspector.reportText(device: device, findings: allFindings), notice: "Rapor panoya kopyalandı")
     }
 
+    /// Saves the report where the buyer chooses; nothing is written without that choice.
+    func savePDF() {
+        guard let device else { return }
+        let date = Date()
+        // Render now: the phone on the cable may change while the panel is open.
+        let data = PDFReport.data(device: device, findings: allFindings, date: date)
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.pdf]
+        panel.nameFieldStringValue = PDFReport.fileName(device: device, date: date)
+        panel.message = "Rapor seri numarasını ve IMEI'yi içerir; paylaşırken dikkat et."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try data.write(to: url, options: .atomic)
+            show("PDF kaydedildi")
+        } catch {
+            NSAlert(error: error).runModal()
+        }
+    }
+
     func copy(_ value: String, notice: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(value, forType: .string)
+        show(notice)
+    }
+
+    private func show(_ notice: String) {
         copiedNotice = notice
         Task {
             try? await Task.sleep(for: .seconds(2.5))

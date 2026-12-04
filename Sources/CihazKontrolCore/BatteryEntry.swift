@@ -15,14 +15,34 @@ public struct BatteryEntry: Equatable, Sendable {
         var index: Int { year * 12 + month - 1 }
     }
 
-    public var manufactured: MonthYear?
-    public var firstUsed: MonthYear?
     public var healthPercent: Int?
     public var cycleCount: Int?
 
+    /// Month and year are picked one at a time; there is no date until both are chosen.
+    public struct Draft: Equatable, Sendable {
+        public var month: Int?
+        public var year: Int?
+
+        public init(_ date: MonthYear? = nil) {
+            month = date?.month
+            year = date?.year
+        }
+
+        var date: MonthYear? {
+            guard let month, let year else { return nil }
+            return MonthYear(year: year, month: month)
+        }
+    }
+
+    public var manufacturedDraft = Draft()
+    public var firstUsedDraft = Draft()
+
+    public var manufactured: MonthYear? { manufacturedDraft.date }
+    public var firstUsed: MonthYear? { firstUsedDraft.date }
+
     public init(manufactured: MonthYear? = nil, firstUsed: MonthYear? = nil, healthPercent: Int? = nil, cycleCount: Int? = nil) {
-        self.manufactured = manufactured
-        self.firstUsed = firstUsed
+        manufacturedDraft = Draft(manufactured)
+        firstUsedDraft = Draft(firstUsed)
         self.healthPercent = healthPercent
         self.cycleCount = cycleCount
     }

@@ -45,6 +45,11 @@ struct CihazKontrolApp: App {
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .saveItem) {
+                Button("PDF Olarak Kaydet…") { model.savePDF() }
+                    .keyboardShortcut("s")
+                    .disabled(model.device == nil)
+            }
             CommandGroup(after: .toolbar) {
                 Button("Yeniden Tara") { model.rescan() }
                     .keyboardShortcut("r")
